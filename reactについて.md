@@ -111,3 +111,50 @@ Reactの状態管理（例：useState, useContext, Redux, Jotai）は主にメ�
 ### ストレージとの関係
 状態管理自体は直接セッションストレージやローカルストレージにデータを保存するわけではありません。
 しかし、状態の永続化のために、これらのストレージを利用することはよくあります。
+
+
+# 状態管理(jotai)の使い方
+
+### コンポーネント間の通信の簡素化
+深くネストされたコンポーネント間でのデータの受け渡しを簡単にします。  
+ページリロードが発生しないと消えない（デフォルトの状態管理はメモリ保存）特性からコンポーネント間の移動で状態を使えるのでSPAなどで有用。
+
+### 非同期操作の管理
+この書き方でAPIの呼び出しを非同期で管理できる。
+この書き方flutterみたいで好き。
+```ts
+import { atom, useAtom } from 'jotai'
+
+const userDataAtom = atom(async () => {
+  const response = await fetch('/api/user')
+  return response.json()
+})
+
+function UserProfile() {
+  const [userData] = useAtom(userDataAtom)
+  if (userData.loading) return <div>Loading...</div>
+  if (userData.error) return <div>Error: {userData.error.message}</div>
+  return <div>Welcome, {userData.name}!</div>
+}
+```
+
+### ビジネスロジックの分離
+
+このコードの必要性を理解はしていないが、こんなこともできるくらいで頭に入れておきたい。
+```ts
+import { atom } from 'jotai'
+
+const cartAtom = atom([])
+const addToCartAtom = atom(
+  null,
+  (get, set, product) => {
+    const cart = get(cartAtom)
+    set(cartAtom, [...cart, product])
+  }
+)
+
+function ProductList() {
+  const [, addToCart] = useAtom(addToCartAtom)
+  // 商品リストのレンダリングとaddToCartの使用
+}
+```

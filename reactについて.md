@@ -158,3 +158,63 @@ function ProductList() {
   // 商品リストのレンダリングとaddToCartの使用
 }
 ```
+
+### パフォーマンス最適化
+
+必要な部分のみを再レンダリングすることで、アプリケーションのパフォーマンスを向上させることが可能。
+カスタムフックでも、ビジネスロジックの分離とパフォーマンス改善はできるが、atomの方が有意な事項があるので深掘りする。
+
+Jotai の atom を使用した場合:
+```ts
+import { atom, useAtom } from 'jotai'
+
+const expensiveComputationAtom = atom((get) => {
+  console.log('Expensive computation running')
+  // 重い計算処理
+  return /* 計算結果 */
+})
+
+function OptimizedComponent() {
+  const [result] = useAtom(expensiveComputationAtom)
+  return <div>{result}</div>
+}
+```
+
+カスタムフックを使用した場合:
+```ts
+import { useState, useMemo } from 'react'
+
+function useExpensiveComputation() {
+  const [, forceUpdate] = useState()
+
+  const result = useMemo(() => {
+    console.log('Expensive computation running')
+    // 重い計算処理
+    return /* 計算結果 */
+  }, [])
+
+  return result
+}
+
+function OptimizedComponent() {
+  const result = useExpensiveComputation()
+  return <div>{result}</div>
+}
+```
+
+### メモ化と再計算:
+Jotai: atom は自動的にメモ化されます。依存する値が変更されない限り、再計算は行われません。
+カスタムフック: useMemo を使用して手動でメモ化する必要があります。依存配列が空の場合、初回レンダリング時のみ計算が実行されます。
+
+### 更新の伝播:
+Jotai: 関連する atom が更新されると、それに依存するすべてのコンポーネントが自動的に再レンダリングされます。
+カスタムフック: 依存値が変更された場合のみ再計算されますが、更新の伝播は手動で管理する必要があります。
+
+### グローバル状態vs局所状態:
+Jotai: atom はグローバルに定義され、複数のコンポーネント間で共有できます。
+カスタムフック: 通常、使用されるコンポーネント内でローカルな状態として扱われます。
+
+
+### 比較
+Jotai は、特に複雑な状態管理や大規模なアプリケーションでより効果的です。自動的なメモ化と更新の伝播により、パフォーマンスの最適化が容易です。  
+カスタムフックは、より局所的な状態管理や、特定のロジックのカプセル化に適しています。ただし、最適化には開発者の注意深い実装が必要です。
